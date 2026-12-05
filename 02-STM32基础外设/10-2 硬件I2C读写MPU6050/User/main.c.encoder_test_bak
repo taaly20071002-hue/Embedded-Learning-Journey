@@ -1,0 +1,26 @@
+#include "stm32f10x.h"// Device header
+#include "Delay.h"
+#include "LED.h"
+#include "Key.h"
+#include "Buzzer.h"
+#include "NightSensor.h"
+#include "CountSensor.h"
+#include "OLED.h"
+#include "Encoder.h"
+#include "Timer.h"
+#include "IC.h"
+#include "Encoder2.h"
+uint16_t Num;
+unsigned KeyNum;
+float Angle = 0;
+uint8_t i;
+int main()       
+{
+		OLED_Init();
+		Encoder2_Init();
+	OLED_ShowString(1,1,"CNT:");
+		while(1)
+		{
+				OLED_ShowNum(1,5,Encoder2_Get(),5);
+		}
+}

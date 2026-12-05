@@ -1,0 +1,64 @@
+/* ============================================================
+   DS1302 完整时钟:显示 时:分:秒
+   芯片: STC89C52RC  |  DS1302: SCLK=P3.6 IO=P3.4 CE=P3.5
+   ============================================================ */
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+/* BCD 码 → 十进制 */
+unsigned char BCD2Dec(unsigned char BCD)
+{
+	return (BCD >> 4) * 10 + (BCD & 0x0F);
+}
+
+/* 十进制 → BCD 码 */
+unsigned char Dec2BCD(unsigned char Dec)
+{
+	return ((Dec / 10) << 4) | (Dec % 10);
+}
+
+/* 毫秒延时(12MHz)*/
+void DelayMs(unsigned int ms)
+{
+	unsigned char i, j;
+	while(ms--)
+	{
+		i = 2;
+		j = 239;
+		do { while(--j); } while(--i);
+	}
+}
+
+void main()
+{
+	unsigned char sec, min, hour;
+
+	LCD_Init();
+	DS1302_Init();
+
+	/* ===== 设置初始时间:12 时 00 分 00 秒 ===== */
+	DS1302_WriteByte(0x8E, 0x00);			/* 开锁 */
+	DS1302_WriteByte(0x80, 0x00);			/* 秒=0,CH=0 → 启动时钟 */
+	DS1302_WriteByte(0x82, Dec2BCD(0));		/* 分=0 */
+	DS1302_WriteByte(0x84, Dec2BCD(12));	/* 时=12(bit7=0 → 24小时制)*/
+	DS1302_WriteByte(0x8E, 0x80);			/* 上锁 */
+
+	LCD_ShowString(1, 1, "DS1302 Clock");
+	LCD_ShowString(2, 1, "  :  :  ");		/* 显示格式:__:__:__ */
+
+	while(1)
+	{
+		/* 读时间(注意各自的屏蔽位)*/
+		hour = BCD2Dec(DS1302_ReadByte(0x85) & 0x3F);	/* 时:屏蔽 bit7、bit5 */
+		min  = BCD2Dec(DS1302_ReadByte(0x83));			/* 分 */
+		sec  = BCD2Dec(DS1302_ReadByte(0x81) & 0x7F);	/* 秒:屏蔽 bit7(CH)*/
+
+		/* 显示:时:分:秒 */
+		LCD_ShowNum(2, 1, hour, 2);
+		LCD_ShowNum(2, 4, min, 2);
+		LCD_ShowNum(2, 7, sec, 2);
+
+		DelayMs(100);		/* 每 100ms 刷新一次 */
+	}
+}

@@ -1,0 +1,34 @@
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+unsigned char Second;
+
+/* BCD 码 → 十进制 */
+unsigned char BCD2Dec(unsigned char BCD)
+{
+	return (BCD >> 4) * 10 + (BCD & 0x0F);
+}
+
+void main()
+{
+	LCD_Init();
+	LCD_ShowString(1, 1, "DS1302 test");
+	LCD_ShowString(2, 1, "Sec:");
+
+	DS1302_Init();
+
+	/* ===== 初始化:设置秒=3 并启动时钟 ===== */
+	DS1302_WriteByte(0x8E, 0x00);	/* ★ 1. 解除写保护(0x8E 才是写保护!)*/
+	DS1302_WriteByte(0x80, 0x03);	/* ★ 2. 秒=3,bit7(CH)=0 → 启动时钟 */
+	DS1302_WriteByte(0x8E, 0x80);	/* ★ 3. 恢复写保护 */
+
+	while(1)
+	{
+		/* ★ 4. 读秒,并用 & 0x7F 屏蔽 CH 位(bit7)*/
+		Second = DS1302_ReadByte(0x81) & 0x7F;
+
+		/* ★ 5. BCD 转十进制后显示 */
+		LCD_ShowNum(2, 5, BCD2Dec(Second), 2);
+	}
+}

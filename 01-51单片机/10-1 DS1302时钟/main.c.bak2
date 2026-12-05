@@ -1,0 +1,27 @@
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+unsigned char Second;
+
+void main()
+{
+	LCD_Init();
+	LCD_ShowString(1, 1, "DS1302 test");
+
+	DS1302_Init();
+
+	/* ★ 先解除写保护(0x8E 的 bit7 = 0 才能写)*/
+	DS1302_WriteByte(0x8E, 0x00);
+	DS1302_WriteByte(0x80, 0x03);		/* 秒寄存器写 3(BCD 码)*/
+	DS1302_WriteByte(0x8E, 0x80);		/* 恢复写保护 */
+
+	Second = DS1302_ReadByte(0x81);		/* ★ 关键:把读到的值存进 Second */
+
+	LCD_ShowString(2, 1, "Sec:");
+	LCD_ShowNum(2, 5, Second, 3);
+
+	while(1)
+	{
+	}
+}

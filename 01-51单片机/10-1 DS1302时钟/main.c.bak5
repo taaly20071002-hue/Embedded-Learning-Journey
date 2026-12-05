@@ -1,0 +1,33 @@
+/* ============================================================
+   DS1302 诊断程序 —— 判断为什么秒不走
+   显示内容:
+     第一行  RAW:xx   秒寄存器原始值(HEX,含 CH 位)
+     第二行  WP:xx    写保护寄存器原始值(HEX)
+   ============================================================ */
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+void main()
+{
+	unsigned char raw, wp;
+
+	LCD_Init();
+	LCD_ShowString(1, 1, "RAW:");
+	LCD_ShowString(2, 1, "WP:");
+
+	DS1302_Init();
+
+	/* 开锁 → 写秒=3 → 不上锁(方便观察)*/
+	DS1302_WriteByte(0x8E, 0x00);
+	DS1302_WriteByte(0x80, 0x03);
+
+	while(1)
+	{
+		raw = DS1302_ReadByte(0x81);	/* 秒寄存器:原始值,不屏蔽 */
+		wp  = DS1302_ReadByte(0x8F);	/* 写保护寄存器 */
+
+		LCD_ShowHexNum(1, 5, raw, 2);
+		LCD_ShowHexNum(2, 4, wp, 2);
+	}
+}

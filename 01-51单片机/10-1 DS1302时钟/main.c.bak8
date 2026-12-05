@@ -1,0 +1,85 @@
+/* ============================================================
+   DS1302 走时精度对比测试
+   第一行 DS:xx   ← DS1302 芯片里的秒(靠 32.768kHz 晶振)
+   第二行 MCU:xx  ← 单片机定时器自己算的秒(靠 12MHz 晶振)
+   
+   两者都从 0 开始,同时跑 → 对比谁快谁慢
+   ============================================================ */
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+unsigned int  tick = 0;			/* 定时器累计 */
+unsigned char mcu_sec = 0;		/* 单片机自己算的秒 */
+
+unsigned char BCD2Dec(unsigned char BCD)
+{
+	return (BCD >> 4) * 10 + (BCD & 0x0F);
+}
+
+void DelayMs(unsigned int ms)
+{
+	unsigned char i, j;
+	while(ms--)
+	{
+		i = 2;
+		j = 239;
+		do { while(--j); } while(--i);
+	}
+}
+
+/* 定时器0:1ms 中断 */
+void Timer0_Init(void)
+{
+	TMOD &= 0xF0;
+	TMOD |= 0x01;			/* 定时器0,16位 */
+	TH0 = 0xFC;				/* 1ms @12MHz */
+	TL0 = 0x18;
+	ET0 = 1;
+	EA  = 1;
+	TR0 = 1;
+}
+
+void Timer0_Routine(void) interrupt 1
+{
+	TH0 = 0xFC;
+	TL0 = 0x18;
+	tick++;
+	if(tick >= 1000)		/* 累计 1000ms = 1 秒 */
+	{
+		tick = 0;
+		mcu_sec++;
+		if(mcu_sec > 99) mcu_sec = 0;
+	}
+}
+
+void main()
+{
+	unsigned char sec;
+
+	LCD_Init();
+	DS1302_Init();
+
+	/* 两个都从 0 开始 */
+	DS1302_WriteByte(0x8E, 0x00);
+	DS1302_WriteByte(0x80, 0x00);		/* 秒=0,CH=0 启动 */
+	DS1302_WriteByte(0x82, 0x00);		/* 分=0 */
+	DS1302_WriteByte(0x84, 0x00);		/* 时=0 */
+	DS1302_WriteByte(0x8E, 0x80);
+
+	mcu_sec = 0;
+	tick = 0;
+
+	LCD_ShowString(1, 1, "DS :");
+	LCD_ShowString(2, 1, "MCU:");
+
+	Timer0_Init();		/* 启动单片机自己计时 */
+
+	while(1)
+	{
+		sec = BCD2Dec(DS1302_ReadByte(0x81) & 0x7F);
+		LCD_ShowNum(1, 5, sec, 2);
+		LCD_ShowNum(2, 5, mcu_sec, 2);
+		DelayMs(50);
+	}
+}

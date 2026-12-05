@@ -1,0 +1,46 @@
+/* ============================================================
+   DS1302 写入验证 —— 判断是"通信问题"还是"晶振问题"
+   第一行:写入/读回对比
+   第二行:秒寄存器原始值(看是否变化)
+   ============================================================ */
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS1302.h"
+
+void DelayMs(unsigned int ms)
+{
+	unsigned char i, j;
+	while(ms--)
+	{
+		i = 2;
+		j = 239;
+		do { while(--j); } while(--i);
+	}
+}
+
+void main()
+{
+	unsigned char raw, wr;
+
+	LCD_Init();
+	LCD_ShowString(1, 1, "WR:");
+
+	DS1302_Init();
+
+	/* 开锁 → 写 59 秒 → 读回验证 */
+	DS1302_WriteByte(0x8E, 0x00);
+	DS1302_WriteByte(0x80, 0x59);		/* 写 59 秒(CH=0)*/
+	wr = DS1302_ReadByte(0x81);			/* 立刻读回 */
+
+	LCD_ShowHexNum(1, 4, 0x59, 2);		/* 写的值 */
+	LCD_ShowHexNum(1, 7, wr, 2);		/* 读回的值 */
+
+	LCD_ShowString(2, 1, "SEC:");
+
+	while(1)
+	{
+		raw = DS1302_ReadByte(0x81);	/* 原始秒值 */
+		LCD_ShowHexNum(2, 5, raw, 2);
+		DelayMs(200);					/* 每 200ms 更新一次 */
+	}
+}

@@ -1,0 +1,65 @@
+#include <REGX52.H>
+
+sbit DS1302_SCLK = P3^6;
+sbit DS1302_IO   = P3^4;
+sbit DS1302_CE   = P3^5;	/* CE / RST */
+
+void DS1302_Init(void)
+{
+	DS1302_SCLK = 0;
+	DS1302_CE   = 0;
+}
+
+void DS1302_WriteByte(unsigned char Command, unsigned char Data)
+{
+	unsigned char i;
+
+	DS1302_CE = 1;
+
+	for(i = 0; i < 8; i++)			/* 先发命令(低位在前)*/
+	{
+		DS1302_IO = Command & (0x01 << i);
+		DS1302_SCLK = 0;
+		DS1302_SCLK = 1;
+	}
+
+	for(i = 0; i < 8; i++)			/* 再发数据(低位在前)*/
+	{
+		DS1302_IO = Data & (0x01 << i);
+		DS1302_SCLK = 0;
+		DS1302_SCLK = 1;
+	}
+
+	DS1302_CE = 0;
+}
+
+unsigned char DS1302_ReadByte(unsigned char Command)
+{
+	unsigned char i;
+	unsigned char Data = 0;			/* ★ 修正1:必须初始化为 0 */
+
+	Command |= 0x01;				/* ★ 读命令 = 写命令最低位置 1 */
+	DS1302_CE = 1;
+
+	for(i = 0; i < 8; i++)			/* 发命令 */
+	{
+		DS1302_IO = Command & (0x01 << i);
+		DS1302_SCLK = 0;
+		DS1302_SCLK = 1;
+	}
+
+	DS1302_IO = 1;					/* ★ 释放 IO 线(让 DS1302 驱动)*/
+
+	for(i = 0; i < 8; i++)			/* 读数据 */
+	{
+		DS1302_SCLK = 1;
+		DS1302_SCLK = 0;
+		if(DS1302_IO)
+		{
+			Data |= (0x01 << i);	/* ★ 修正2:|= 不是 = */
+		}
+	}
+
+	DS1302_CE = 0;
+	return Data;
+}

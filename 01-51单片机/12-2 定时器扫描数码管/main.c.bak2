@@ -1,0 +1,39 @@
+#include <REGX52.H>
+#include "Timer0.h"
+#include "Nixie.h"
+#include "Key.h"
+#include "Delay.h"
+
+unsigned char KeyNum;
+unsigned char Temp;
+
+void main()
+{
+	Timer0_Init();
+
+	while(1)
+	{
+		KeyNum = Key();			/* 读键值(读一次清一次)*/
+		if(KeyNum)
+		{
+			Temp = KeyNum;		/* 记住最后按的键 */
+		}
+		Nixie(1, Temp);			/* 数码管显示 */
+		Delay(5);
+	}
+}
+
+void Timer0_Routine(void) interrupt 1
+{
+	static unsigned int cnt = 0;
+
+	TL0 = 0x18;					/* 1ms @12MHz */
+	TH0 = 0xFC;
+
+	cnt++;
+	if(cnt >= 20)				/* ★ 20ms 扫描一次键盘(原来是 500ms,太慢)*/
+	{
+		cnt = 0;
+		Key_Loop();
+	}
+}

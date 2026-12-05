@@ -1,0 +1,34 @@
+#include <REGX52.H>
+#include "LCD1602.h"
+#include "DS18B20.h"
+#include "Delay.h"
+
+float T;
+
+void main()
+{
+	LCD_Init();
+	LCD_ShowString(1, 1, "Temperature");
+
+	while(1)
+	{
+		DS18B20_ConvertT();		/* 启动温度转换 */
+		Delay(750);				/* ★ 必须等待!12 位精度最长 750ms */
+
+		T = DS18B20_ReadT();	/* 读温度 */
+
+		if(T < 0)
+		{
+			LCD_ShowChar(2, 1, '-');	/* ★ 单引号!表示一个字符 */
+			T = -T;
+		}
+		else
+		{
+			LCD_ShowString(2, 1, "+");
+		}
+
+		LCD_ShowNum(2, 2, (unsigned int)T, 3);						/* 整数部分 */
+		LCD_ShowString(2, 5, ".");
+		LCD_ShowNum(2, 6, (unsigned long)(T * 10000) % 10000, 4);	/* 4 位小数 */
+	}
+}

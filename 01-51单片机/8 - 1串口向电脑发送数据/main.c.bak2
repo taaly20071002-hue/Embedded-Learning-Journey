@@ -1,0 +1,42 @@
+/* ============================================================
+   波特率扫描测试 —— 找出你板子真正的波特率
+   用法:串口助手设【HEX 模式】,波特率 4800,观察收到的数字
+         01 01 01 → 第1档  02 02 02 → 第2档 ... 06 06 06 → 第6档
+   ============================================================ */
+#include <REGX52.H>
+#include "Delay.h"
+#include "UART.h"          /* ★ 用 UART.c 里的 UART_SendByte(不重复定义)*/
+
+/* 设置波特率(只改初值,其他配置固定)*/
+void SetBaud(unsigned char reload)
+{
+	PCON |= 0x80;			/* SMOD = 1 */
+	SCON  = 0x50;			/* 模式1,8位UART */
+	TMOD &= 0x0F;
+	TMOD |= 0x20;			/* 定时器1模式2 */
+	TH1 = reload;
+	TL1 = reload;
+	TR1 = 1;
+}
+
+void main()
+{
+	/* 6 种候选初值 */
+	unsigned char code bauds[6] = {0xF4, 0xF3, 0xFA, 0xE8, 0xFD, 0xFF};
+	unsigned char i, j;
+
+	while(1)
+	{
+		for(i = 0; i < 6; i++)
+		{
+			SetBaud(bauds[i]);
+			for(j = 0; j < 30; j++)
+			{
+				UART_SendByte(i + 1);	/* 发档位号 */
+				Delay(30);
+			}
+			P2_0 = ~P2_0;				/* LED 闪一下 = 换档 */
+			Delay(800);
+		}
+	}
+}

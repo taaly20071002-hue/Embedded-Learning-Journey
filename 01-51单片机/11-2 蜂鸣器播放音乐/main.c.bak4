@@ -1,0 +1,42 @@
+/* ============================================================
+   蜂鸣器 + 中断诊断
+   蜂鸣器:P1.5(500Hz 方波)
+   LED:   P2.0(每 0.5 秒翻转,用来验证中断在跑)
+   
+   现象判断:
+     · LED 闪 + 蜂鸣器响  → 全部正常 ✅
+     · LED 闪 + 蜂鸣器不响 → 中断正常,蜂鸣器硬件有问题
+     · LED 不闪            → 中断没进(定时器配置问题)
+   ============================================================ */
+#include <REGX52.H>
+#include "Delay.h"
+#include "Timer0.h"
+
+sbit Buzzer = P1^5;
+sbit LED    = P2^0;
+
+void main()
+{
+	Timer0_Init();
+
+	while(1)
+	{
+	}
+}
+
+void Timer0_Routine(void) interrupt 1
+{
+	static unsigned int cnt = 0;
+
+	TL0 = 0x18;				/* 重装初值 → 1ms */
+	TH0 = 0xFC;
+
+	Buzzer = !Buzzer;		/* 每 1ms 翻转 → 500Hz 方波 */
+
+	cnt++;
+	if(cnt >= 500)			/* 500ms */
+	{
+		cnt = 0;
+		LED = !LED;			/* LED 每 0.5 秒翻转 → 明显闪烁 */
+	}
+}

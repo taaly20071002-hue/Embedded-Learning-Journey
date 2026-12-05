@@ -1,30 +1,32 @@
-# ===== Keil 编译输出(不提交)=====
-Listings/
+# Keil 编译产物
 Objects/
+Listings/
+DebugConfig/
+*.uvguix.*
+*.uvopt.bak
+*.uvproj.bak
 *.hex
-*.obj
+*.bin
+*.axf
+*.o
+*.d
+*.crf
 *.lst
 *.map
-*.m51
-*.crf
-*.lnp
+*.htm
 *.dep
-*.build_log.htm
 *.lnp
+*.sct
+*.iex
+*.__i
+*._ia
 
-# ===== Keil 用户界面配置(不提交)=====
-*.uvgui.*
-*.uvopt
-
-# ===== 备份文件 =====
-*.bak
-*.bak2
-*.bak3
-
-# ===== 系统文件 =====
+# 系统文件
 Thumbs.db
 desktop.ini
 .DS_Store
 
-# ===== 所有备份文件(.bak, .bak2, .bak4 ...)=====
-*.bak*
+# 临时文件
+*.tmp
+*.log
+~$*

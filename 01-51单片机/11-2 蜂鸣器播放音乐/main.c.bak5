@@ -1,0 +1,64 @@
+/* ============================================================
+   蜂鸣器频率扫描 —— 找出你的蜂鸣器在哪个频率最响
+   依次输出:500Hz → 1kHz → 2kHz → 3kHz → 4kHz
+   每个响 1 秒,间隔 0.5 秒
+   ============================================================ */
+#include <REGX52.H>
+#include "Delay.h"
+
+sbit Buzzer = P1^5;
+
+/* 约 250us @12MHz(对应 2kHz 的半周期)*/
+void Delay250us(void)
+{
+	unsigned char i, j;
+	i = 2;
+	j = 39;
+	do { while(--j); } while(--i);
+}
+
+/* 约 125us @12MHz(对应 4kHz 的半周期)*/
+void Delay125us(void)
+{
+	unsigned char i, j;
+	i = 1;
+	j = 79;
+	do { while(--j); } while(--i);
+}
+
+/* 约 167us @12MHz(对应 3kHz)*/
+void Delay167us(void)
+{
+	unsigned char i, j;
+	i = 2;
+	j = 25;
+	do { while(--j); } while(--i);
+}
+
+unsigned int i;
+
+void main()
+{
+	while(1)
+	{
+		/* ===== 1) 500Hz ===== */
+		for(i = 0; i < 500; i++) { Buzzer = !Buzzer; Delay(1); }
+		Delay(500);
+
+		/* ===== 2) 1kHz ===== */
+		for(i = 0; i < 1000; i++) { Buzzer = !Buzzer; Delay(1); }  /* 半周期1ms→500Hz,这里多跑几次*/
+		Delay(500);
+
+		/* ===== 3) 2kHz(250us 半周期)===== */
+		for(i = 0; i < 2000; i++) { Buzzer = !Buzzer; Delay250us(); }
+		Delay(500);
+
+		/* ===== 4) 3kHz(167us 半周期)===== */
+		for(i = 0; i < 3000; i++) { Buzzer = !Buzzer; Delay167us(); }
+		Delay(500);
+
+		/* ===== 5) 4kHz(125us 半周期)===== */
+		for(i = 0; i < 4000; i++) { Buzzer = !Buzzer; Delay125us(); }
+		Delay(500);
+	}
+}
